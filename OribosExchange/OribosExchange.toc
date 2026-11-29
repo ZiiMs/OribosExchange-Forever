@@ -5,7 +5,7 @@
 ## OptionalDeps: Auctionator, AuctionLite, LibExtraTip
 ## SavedVariablesPerCharacter: OETooltipsHidden, OETooltipsSettings
 ## SavedVariables: OETooltipDebug, OEWhatsNewSeen
-## Version: 1.3.20261106-forever2.20261129094211
+## Version: 1.3.20261106-forever2.20261129104107
 ## Category: Auctions
 ## Category-deDE: Auktionen
 ## Category-esES: Subastas
