@@ -157,7 +157,7 @@ local function buildPage()
 
     local subtitle = page:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
     subtitle:SetPoint('TOPLEFT', title, 'BOTTOMLEFT', 0, -6)
-    subtitle:SetText(L["Auction-house prices in item tooltips, using Blizzard's Forever auction data."])
+    subtitle:SetText(L["Auction-house prices in item tooltips. This Forever port is retired; use the official Oribos Exchange from CurseForge or WoWUp."])
     subtitle:SetTextColor(C.dim[1], C.dim[2], C.dim[3])
 
     -- Tooltip additions on/off, which is what OETooltip() reports. The line
@@ -227,7 +227,7 @@ local function buildPage()
 
         if addonTable.dataAge then
             local age = math.max(0, time() - addonTable.dataAge)
-            self.dataStatus:SetText(format(L["Data synced %s ago."], SecondsToTime(age, age > 60)))
+            self.dataStatus:SetText(format(L["Prices are frozen; data synced %s ago."], SecondsToTime(age, age > 60)))
         else
             self.dataStatus:SetText(L["No auction house data loaded."])
         end

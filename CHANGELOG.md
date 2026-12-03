@@ -1,5 +1,16 @@
 # Changelog
 
+- The **retirement notice** opens once per account and sends players to the official Oribos Exchange by Erorus on CurseForge/WoWUp. `/oetooltip migrate` reopens it. The addon's hourly price refresh, GitHub release workflow and Railway cron dispatcher have been removed, and the bundled prices are frozen.
+
+## 1.3.20261106-forever3
+
+**This Forever port is retired. Use the official [Oribos Exchange by Erorus](https://www.curseforge.com/wow/addons/oribos-exchange) on CurseForge/WoWUp instead.**
+
+- A notice opens on login (once per account) explaining that this port is no longer maintained and pointing to the official addon. `/oetooltip migrate` reopens it.
+- The hourly price refresh and its automatic GitHub releases are stopped: the refresh workflow, the Railway cron dispatcher and the refresh health check are removed, so the bundled prices no longer update.
+- The What's New panel is removed; its last release notes stay in this changelog.
+- The login chat message now reports the retirement instead of the next data sync.
+
 ## Unreleased
 
 - Price data now comes from Blizzard's Forever auction API instead of Undermine Exchange. The 4-day median and last-seen lines are rebuilt from a rolling history kept by the refresh workflow; the first refresh after a cache miss has one day of history.

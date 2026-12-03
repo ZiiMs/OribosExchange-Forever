@@ -422,8 +422,8 @@ local LibExtraTip = LibStub("LibExtraTip-1")
 local regionName = L["Regional"]
 local realmName = L["Realm"]
 
--- The data refreshes hourly, so the age line runs from green while a refresh is
--- expected on time, through yellow and orange, to red for data days old.
+-- The data is no longer refreshed. The age line still shows how old it is, so
+-- a tooltip makes it obvious that these are frozen prices.
 local AGE_TIERS = {
     { 3 * 60 * 60, .2, 1, .2 },         -- green: within the refresh window
     { 24 * 60 * 60, 1, .85, .2 },       -- yellow: a day without an update
@@ -520,7 +520,7 @@ local function printHelp()
     print("|cFFFFFF78region|r - " .. L["Toggle %s median line."]:format(regionName) .. " " .. getLineStatus('region'))
     print("|cFFFFFF78craft|r - " .. L["Toggle crafting cost line in the profession window."] .. " " .. getLineStatus('craft'))
     print("|cFFFFFF78lastseen|r - " .. L["Toggle 'Last seen' line."] .. " " .. getLineStatus('lastSeen'))
-    print("|cFFFFFF78whatsnew|r - " .. L["Show the What's New panel."])
+    print("|cFFFFFF78migrate|r - " .. L["Show the notice about the official addon."])
     print("|cFFFFFF78options|r - " .. L["Open the options page."])
     print("|cFFFFFF78minimap|r - " .. L["Toggle the minimap button."])
     print("|cFFFFFF78debug|r - " .. "Print data diagnostics. Use debug <item link> for one item.")
@@ -559,41 +559,41 @@ end)
 
 local eventframe = CreateFrame("FRAME",addonName.."Events")
 
-local pendingWhatsNew = false
+local pendingNotice = false
 
-local function tryShowWhatsNew()
-    if not pendingWhatsNew then return end
+local function tryShowNotice()
+    if not pendingNotice then return end
     if InCombatLockdown and InCombatLockdown() then return end
 
-    pendingWhatsNew = false
-    local whatsNew = addonTable.WhatsNew
-    if whatsNew and whatsNew.Show then
-        whatsNew.Show()
+    pendingNotice = false
+    local notice = addonTable.Notice
+    if notice and notice.Show then
+        -- Drawing the notice is cosmetic. If a client is missing a frame API,
+        -- prices must still load, so the failure stays contained.
+        pcall(notice.Show)
     end
 end
 
-local function queueWhatsNew()
-    pendingWhatsNew = true
+local function queueNotice()
+    pendingNotice = true
     if C_Timer and C_Timer.After then
-        C_Timer.After(2, tryShowWhatsNew)
+        C_Timer.After(2, tryShowNotice)
     else
-        tryShowWhatsNew()
+        tryShowNotice()
     end
 end
 
-local function printDataStatus()
-    local whatsNew = addonTable.WhatsNew
-    local line1, line2
-    if whatsNew and whatsNew.DataSyncChatLines then
-        line1, line2 = whatsNew.DataSyncChatLines()
-    elseif addonTable.isForever and addonTable.dataAge then
-        local age = time() - addonTable.dataAge
-        if age < 0 then age = 0 end
-        line1 = "WoW Forever: " .. tostring(addonTable.houseLabel) .. " prices (" .. SecondsToTime(age, true) .. " old)"
+local function printRetiredStatus()
+    local notice = addonTable.Notice
+    if notice and notice.ChatLines then
+        local line1, line2 = notice.ChatLines()
+        if line1 then print(prettyName .. " - " .. line1) end
+        if line2 then print(prettyName .. " - " .. line2) end
+        return
     end
 
-    if line1 then print(prettyName .. " - " .. line1) end
-    if line2 then print(prettyName .. " - " .. line2) end
+    print(prettyName .. " - " .. L["This Forever port is retired and its prices are no longer updated."])
+    print(prettyName .. " - " .. L["Install the official Oribos Exchange by Erorus from CurseForge or WoWUp."])
 end
 
 local function onEvent(self,event,arg)
@@ -643,8 +643,9 @@ local function onEvent(self,event,arg)
             priceScale = addonTable.priceScale,
             isForever = addonTable.isForever,
             items = loadedCount,
-            whatsNewRevision = addonTable.WhatsNew and addonTable.WhatsNew.revision,
-            whatsNewSeen = addonTable.WhatsNew and addonTable.WhatsNew.SeenRevision and addonTable.WhatsNew.SeenRevision(),
+            retired = true,
+            noticeRevision = addonTable.Notice and addonTable.Notice.revision,
+            noticeSeen = addonTable.Notice and addonTable.Notice.SeenRevision and addonTable.Notice.SeenRevision(),
             updated = date("%Y-%m-%d %H:%M:%S"),
         }
 
@@ -655,12 +656,7 @@ local function onEvent(self,event,arg)
         else
             regionName = L["%s Region"]:format(addonTable.region)
             realmName = addonTable.houseLabel or currentRealmName
-            local whatsNew = addonTable.WhatsNew
-            if whatsNew and whatsNew.HasUnseen and whatsNew.HasUnseen() then
-                queueWhatsNew()
-            else
-                printDataStatus()
-            end
+            printRetiredStatus()
             if not tooltipsEnabled then
                 print(prettyName .. " - " .. L["Tooltip prices disabled. Run %s to enable."]:format("|cFFFFFF78/oetooltip on|r"))
             end
@@ -674,6 +670,12 @@ local function onEvent(self,event,arg)
             if FloatingBattlePetTooltip then
                 LibExtraTip:RegisterTooltip(FloatingBattlePetTooltip)
             end
+            -- The notice is only a message; a problem drawing it must never stop
+            -- prices from working, so it is queued after the tooltip hooks.
+            local notice = addonTable.Notice
+            if notice and notice.HasUnseen and notice.HasUnseen() then
+                queueNotice()
+            end
         end
     elseif event == "ADDON_LOADED" and arg == addonName then
         tooltipsEnabled = not _G["OETooltipsHidden"]
@@ -684,7 +686,7 @@ local function onEvent(self,event,arg)
             eventframe:UnregisterEvent("AUCTION_HOUSE_SHOW")
         end
     elseif event == "PLAYER_REGEN_ENABLED" then
-        tryShowWhatsNew()
+        tryShowNotice()
     elseif event == "PLAYER_LOGOUT" then
         _G["OETooltipsHidden"] = not tooltipsEnabled
         _G["OETooltipsSettings"] = tooltipsSettings
@@ -714,9 +716,9 @@ function SlashCmdList.ORIBOSEXCHANGE(msg)
     local loweredMsg = string.lower(msg)
     local debugItem = string.match(msg, "^[Dd][Ee][Bb][Uu][Gg]%s+(.+)$")
 
-    if loweredMsg == 'whatsnew' or loweredMsg == 'news' then
-        if addonTable.WhatsNew and addonTable.WhatsNew.Show then
-            addonTable.WhatsNew.Show()
+    if loweredMsg == 'migrate' or loweredMsg == 'official' then
+        if addonTable.Notice and addonTable.Notice.Show then
+            addonTable.Notice.Show()
         end
         return
     end
@@ -749,8 +751,8 @@ function SlashCmdList.ORIBOSEXCHANGE(msg)
         print(("  region %s (%s)  house %s  ruleset %s  faction %s"):format(tostring(addonTable.region), tostring(addonTable.regionId), tostring(addonTable.houseLabel), tostring(addonTable.houseRuleset), tostring(addonTable.houseFaction)))
         print(("  dataAge %s  priceScale %s  forever %s  items %d"):format(addonTable.dataAge and date("%Y-%m-%d %H:%M:%S", addonTable.dataAge) or "nil", tostring(addonTable.priceScale), tostring(addonTable.isForever), count))
         print(("  coins %s  coinAPI %s"):format(tooltipsSettings['text-coins'] and "text" or "icons", tostring(C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString ~= nil)))
-        local whatsNewSeen = addonTable.WhatsNew and addonTable.WhatsNew.SeenRevision and addonTable.WhatsNew.SeenRevision()
-        print(("  whatsNew rev %s seen %s"):format(tostring(addonTable.WhatsNew and addonTable.WhatsNew.revision), tostring(whatsNewSeen)))
+        local noticeSeen = addonTable.Notice and addonTable.Notice.SeenRevision and addonTable.Notice.SeenRevision()
+        print(("  retired fork  notice rev %s seen %s"):format(tostring(addonTable.Notice and addonTable.Notice.revision), tostring(noticeSeen)))
         if md then
             local info = OEMarketInfo(2589, {})
             if info then

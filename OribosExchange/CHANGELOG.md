@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.20261106-forever3
+
+**This Forever port is retired. Use the official [Oribos Exchange by Erorus](https://www.curseforge.com/wow/addons/oribos-exchange) on CurseForge/WoWUp instead.**
+
+- A notice opens on login (once per account) explaining that this port is no longer maintained and pointing to the official addon.
+- The hourly price refresh and its automatic GitHub releases are stopped; the bundled prices are frozen.
+- The What's New panel is removed.
+
 ## Unreleased
 
 - An **options page** under Options > AddOns > Oribos Exchange, with a checkbox for every line (including the crafting cost), the coin style, and a toggle for the minimap button. Applying defaults restores every preference. `/oetooltip options` opens it.

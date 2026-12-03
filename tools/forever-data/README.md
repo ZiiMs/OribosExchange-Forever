@@ -90,52 +90,19 @@ Vendor-sold items (`days = 252` in the old Undermine data) are not detected by
 Blizzard's feed. The last-seen line is our own history, so it is only as old as
 the cache.
 
-## Automatic refresh
+## Automatic refresh (retired)
 
-The [Refresh Forever data](../../.github/workflows/refresh-data.yml) workflow
-is dispatched by the [Railway cron dispatcher](../railway-dispatch/README.md)
-every hour at :37 UTC (`37 * * * *`), and can be started by hand. GitHub's own
-schedule trigger is deliberately disabled: it delivered runs 16 minutes to
-2.6 hours late, after the Railway run for the same slot, so it duplicated work
-instead of acting as a fallback. Every run downloads all regions; no
-source-data timestamp can suppress the build. Concurrent runs queue instead of
-cancelling an active publish. When prices change it:
+The hourly refresh is **retired**. The GitHub Actions workflow, its Railway cron
+dispatcher and the `check-refresh.js` health check have all been removed, so the
+data committed under `OribosExchange/dynamic/` is frozen and no new releases are
+published.
 
-1. commits `OribosExchange/dynamic/data.*.lua`;
-2. bumps the addon version in `OribosExchange/OribosExchange.toc` to
-   `1.3.20261106-forever2.<UTC timestamp>`;
-3. builds `OribosExchange-<version>.zip`;
-4. publishes a new versioned GitHub release marked latest.
-
-The version bump is deliberate: addon managers (WowUp, etc.) detect updates by
-version, so replacing a zip on an unchanged tag would not trigger an update.
-
-Users install the latest release, or `git pull` if they cloned the repo.
-
-Railway cron timing is approximate: it can drift by a few minutes and skips a
-slot if the previous dispatcher process is still running. GitHub is no longer a
-secondary timer, so an outage there leaves Railway as the only scheduler. No new
-release is expected when the downloaded data is unchanged.
-
-Verify the configuration and automatic delivery separately:
-
-```
-node --test tools/forever-data/*.test.js
-node tools/forever-data/check-refresh.js
-node tools/forever-data/check-refresh.js --after 2026-11-07T20:30:00Z
-```
-
-The read-only health check requires `gh` and — by default — fails unless the
-latest Railway-labelled dispatch completed successfully within 75 minutes and
-actually ran the data build. `--source github` checks the retired GitHub
-schedule instead. `--after` requires a new run after a deployment. Manual
-dispatches never satisfy the Railway check. Each workflow run also writes a
-summary showing the trigger, completion time, change/release status and all four
-source timestamps.
+The builder below still works if you want a personal copy with fresh prices;
+you would have to run it yourself and repackage the addon.
 
 For a local Windows refresh, `refresh.cmd` runs the builder and appends to
 `refresh.log`. Schedule it with Task Scheduler (or put a shortcut in the
-Startup folder) if you prefer; it is not required for the repository data.
+Startup folder) if you want to keep your own copy current.
 
 ## How the data maps to the addon
 

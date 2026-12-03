@@ -14,7 +14,7 @@ local files = {
     'dynamic/data.us.lua',
     'Localization.lua',
     'Localization-ruRU.lua',
-    'WhatsNew.lua',
+    'Migration.lua',
     'OribosExchange.lua',
     'Crafting.lua',
     'Settings.lua',
@@ -340,9 +340,9 @@ check(type(addonTable.coins) == 'function', 'coins is missing')
 env.ProfessionsRecipeSchematicFormMixin = { Init = function() end }
 env.ProfessionsUtil.IsCraftingMinimized = function() return false end
 
--- The What's New panel needs real frames; mark it seen so the headless load
+-- The retirement notice needs real frames; mark it seen so the headless load
 -- goes straight to the tooltip registration.
-env.OEWhatsNewSeen = addonTable.WhatsNew and addonTable.WhatsNew.revision or 0
+env.OEMigrationNoticeSeen = addonTable.Notice and addonTable.Notice.revision or 0
 
 -- Fire the events the module waits on, the way the client would.
 for _, frame in ipairs(frames) do
